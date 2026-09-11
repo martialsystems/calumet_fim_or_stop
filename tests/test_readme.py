@@ -26,6 +26,9 @@ def test_readme_opens_with_the_question() -> None:
     assert "Open_the_research_console" not in text
     assert "66b896b0a4a0b8cba2b478aef64312f3" in text
     assert "Calumet floodplain completion" in text
+    assert "logs/live/huc_stop.png" in text
+    assert "![Figure 1" in text
+    assert "four_wet.png" not in text
     assert "calumet__flood__completion" not in text
     assert "Parent: [![" not in text
     assert "nwm_ana_2025_26" not in text

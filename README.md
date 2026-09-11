@@ -14,6 +14,10 @@ P(sfha | hydro) is map-completion, not water at 16.32 ft. The HAND mask is a 30 
 
 (`a7dcd81` HAND, `3a5dcfd` calibrated P).
 
+![Figure 1. Two HUCs do not overlap](logs/live/huc_stop.png)
+
+Figure 1. HAND is HUC 04040001. Library is HUC 07120003. Finite HAND cells on the Munster to South Holland window: 0. Stop. Not a FIRM.
+
 | Quantity | Value |
 |----------|------:|
 | SIR | 2020-5074 |

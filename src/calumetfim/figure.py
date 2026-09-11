@@ -1,9 +1,11 @@
 # Copyright (c) 2026 Martial Systems LLC
-"""2x2: SFHA, P>=t, HAND wet, USGS library on the window."""
+"""2x2 fixture panel, plus the live empty-overlap stop schematic."""
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
+from typing import Any, Mapping
 
 import numpy as np
 
@@ -11,6 +13,8 @@ from calumetfim.claims import require_clean
 from calumetfim.config import (
     FLOOD_GRIDID,
     GAGE_MUNSTER,
+    HUC8_HAND,
+    HUC8_LIBRARY,
     P_DEFINITION,
     P_HEADLINE_T,
     SFHA_CODES,
@@ -18,6 +22,8 @@ from calumetfim.config import (
     WET_WET,
 )
 from calumetfim.errors import GateError
+
+STOP_FIG_NAME = "huc_stop.png"
 
 
 def write_four_panel(
@@ -97,3 +103,95 @@ def flood_copy(*, iou: float, leftover: str) -> tuple[str, str, str, str, str]:
     usgs_cap = "USGS library polygon GRIDID 11 (South Holland 16.32 ft)"
     require_clean(title, source="flood_title")
     return title, subtitle, footer, hand_cap, usgs_cap
+
+
+def _n_hand_finite(report: Mapping[str, Any]) -> int:
+    window = report.get("window") or {}
+    if isinstance(window, Mapping) and "n_hand_finite" in window:
+        return int(window["n_hand_finite"])
+    return int(report.get("n_hand_finite") or 0)
+
+
+def stop_copy(report: Mapping[str, Any]) -> tuple[str, str, str, str, str]:
+    huc_hand = str(report.get("huc8_hand") or HUC8_HAND)
+    huc_lib = str(report.get("huc8_library") or HUC8_LIBRARY)
+    n_hand = _n_hand_finite(report)
+    title = "Two HUCs do not overlap. Stop."
+    hand_lab = f"{huc_hand} HAND"
+    lib_lab = f"{huc_lib} library"
+    n_line = f"finite HAND cells on window: {n_hand}"
+    footer = "Stop. Not a FIRM."
+    for source, text in (
+        ("stop_title", title),
+        ("stop_hand", hand_lab),
+        ("stop_lib", lib_lab),
+        ("stop_n", n_line),
+        ("stop_footer", footer),
+    ):
+        require_clean(text, source=source)
+    return title, hand_lab, lib_lab, n_line, footer
+
+
+def write_stop_schematic(dest: Path, report: Mapping[str, Any]) -> Path:
+    """Boxes only. Needs Stage A JSON. No rasters."""
+    n_hand = _n_hand_finite(report)
+    empty = bool(report.get("overlap_empty"))
+    if not empty and n_hand != 0:
+        raise GateError("stop schematic is for empty overlap")
+    title, hand_lab, lib_lab, n_line, footer = stop_copy(report)
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import FancyBboxPatch
+
+    fig, ax = plt.subplots(figsize=(7.2, 4.2))
+    ax.set_xlim(0, 10)
+    ax.set_ylim(0, 6)
+    ax.axis("off")
+    ax.set_title(title, fontsize=12, pad=8)
+    hand_box = FancyBboxPatch(
+        (0.5, 1.8),
+        3.6,
+        2.4,
+        boxstyle="round,pad=0.08,rounding_size=0.15",
+        facecolor="#c6dbef",
+        edgecolor="#08519c",
+        linewidth=1.6,
+    )
+    lib_box = FancyBboxPatch(
+        (5.9, 1.8),
+        3.6,
+        2.4,
+        boxstyle="round,pad=0.08,rounding_size=0.15",
+        facecolor="#fdd0a2",
+        edgecolor="#d94801",
+        linewidth=1.6,
+    )
+    ax.add_patch(hand_box)
+    ax.add_patch(lib_box)
+    ax.text(2.3, 3.2, hand_lab, ha="center", va="center", fontsize=11)
+    ax.text(7.7, 3.2, lib_lab, ha="center", va="center", fontsize=11)
+    ax.annotate(
+        "",
+        xy=(5.8, 3.0),
+        xytext=(4.2, 3.0),
+        arrowprops={"arrowstyle": "<->", "color": "#333333", "lw": 1.4},
+    )
+    gap = "no overlap"
+    require_clean(gap, source="stop_gap")
+    ax.text(5.0, 3.55, gap, ha="center", va="bottom", fontsize=9)
+    ax.text(5.0, 1.15, n_line, ha="center", va="center", fontsize=12, fontweight="bold")
+    ax.text(5.0, 0.45, footer, ha="center", va="center", fontsize=10)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(dest, dpi=120)
+    plt.close(fig)
+    return dest
+
+
+def restamp_stop_schematic(
+    stage_a_path: Path, dest: Path | None = None
+) -> Path:
+    report = json.loads(stage_a_path.read_text(encoding="utf-8"))
+    out = dest if dest is not None else stage_a_path.parent / STOP_FIG_NAME
+    return write_stop_schematic(out, report)
