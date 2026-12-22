@@ -54,4 +54,4 @@ Live exit 2 is the empty-overlap stop. Do not use stock `/usr/bin/python3 -m pyt
 
 Research index: https://gist.github.com/martialsystems/66b896b0a4a0b8cba2b478aef64312f3
 
-MIT. Martial Systems LLC.
+MIT + NO CLAUDE License (MITNC-1.0). Martial Systems LLC.
